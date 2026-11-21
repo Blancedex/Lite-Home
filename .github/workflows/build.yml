@@ -8,7 +8,7 @@ jobs:
       - name: Unpack project and add images
         run: |
           unzip -q LiteLauncher.zip
-          D=LiteLauncher/app/src/main/res/drawable-nodpi
+          D=LiteLauncher/app/src/main/res/drawable-nodpi; mkdir -p "$D"
           for f in wall_bg.* wall_cutout.*; do [ -f "$f" ] && cp "$f" "$D/"; done; true
       - uses: actions/setup-java@v4
         with:
