@@ -1,0 +1,26 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project and add images
+        run: |
+          unzip -q LiteLauncher.zip
+          D=LiteLauncher/app/src/main/res/drawable-nodpi
+          for f in wall_bg.* wall_cutout.*; do [ -f "$f" ] && cp "$f" "$D/"; done; true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build
+        working-directory: LiteLauncher
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lite-home-apk
+          path: LiteLauncher/app/build/outputs/apk/debug/app-debug.apk
