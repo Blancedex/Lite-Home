@@ -4,6 +4,24 @@ A small, dark, glass-styled Android launcher built around one idea: a huge clock
 
 Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.22**
 
+## Download
+
+**[Download the latest APK](../../releases/latest)** (open the link, then tap `LiteHome.apk` under Assets).
+
+No account is needed to download it. The APK is not on the Play Store, so Android will ask you to allow the install (steps below).
+
+## Install on your phone
+
+1. Download `LiteHome.apk` from the [latest release](../../releases/latest) on your phone.
+2. Open the file. If Android says it cannot install apps from this source, tap **Settings** and allow it for your browser or file manager, then go back and tap **Install**.
+3. If Play Protect warns about an unrecognised app, tap **More details**, then **Install anyway**.
+4. Open Lite Home and set it as your default launcher: hold empty space, then tap **Default launcher** and choose Lite Home.
+5. Optional: give it the permissions in the table below for the music card and the Do Not Disturb card.
+
+**Updating:** download the new APK and install it over the old one. If Android says "App not installed", uninstall the old version first (your settings are lost in that case, so use Backup in the app first).
+
+**Going back to your old launcher:** Settings, then Apps, then Default apps, then Home app.
+
 ## What it does
 
 **Home screen**
@@ -27,13 +45,11 @@ Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.22
 - Icon styles (shape, plate, tint, rim, shine) over the bundled Lawnicons glyph set, plus your own icon images per app.
 - Backup and restore of all settings, wallpaper and custom icons to one zip.
 
-## Install
+## First run
 
-1. Open the **Actions** tab, choose **Build APK** and press **Run workflow**.
-2. When it turns green, open the run and download the artifact. It contains `app-debug.apk`.
-3. Install it, then set Lite Home as your default launcher from the in-app menu (hold empty space, then **Default launcher**).
-
-Upload the project as `LiteLauncher.zip` in the repository root. The workflow unpacks that file, adds the wallpaper images and builds.
+- **Hold empty space** on the home screen to open the Lite Home menu. Hold the clock to change its size, position and style.
+- **Music card:** tap "Enable music card" and turn on notification access for Lite Home.
+- **Do Not Disturb card:** tap it once to grant Do Not Disturb access.
 
 ## Permissions
 
@@ -51,13 +67,35 @@ Upload the project as `LiteLauncher.zip` in the repository root. The workflow un
 
 `targetSdk` is 32 on purpose: newer targets stop apps switching Bluetooth directly.
 
+## Troubleshooting
+
+**"For your security, this setting is currently unavailable" when turning on notification access.** Android blocks some settings for apps that are not installed from the Play Store. Open Settings, then Apps, then Lite Home, tap the three dots at the top right and choose **Allow restricted settings**. Then try notification access again. If that menu item is missing, try the notification access switch once, then look at the three dots again.
+
+**Battery saver from the Battery card (optional).** Tapping the Battery card opens Android's Battery saver settings. To make the tap switch it on and off directly, grant one extra permission once from a computer with adb:
+
+```
+adb shell pm grant com.lite.launcher android.permission.WRITE_SECURE_SETTINGS
+```
+
+**Lite Home is not offered as a default launcher.** Hold empty space, tap **Default launcher**, and pick Lite Home from the list.
+
+**Some apps are missing.** Apps hidden in the phone's own Settings may stay hidden. Apps hidden inside Lite Home can be shown again from its app menu.
+
 ## Known limits
 
 - OPPO / ColorOS draws its own animation when you swipe out of an app, and that lag cannot be changed from a third-party launcher.
 - Apps hidden in the phone's own Settings may stay invisible to every launcher, depending on how the system hides them.
 - Built and tested on one phone (OPPO A78 5G, ColorOS 15). Other devices may behave differently.
+- The APK is a debug build, signed with a debug key.
+
+## Build it yourself
+
+1. Fork this repository.
+2. Upload the project as `LiteLauncher.zip` in the repository root. The workflow unpacks that file, adds the wallpaper images and builds.
+3. Open the **Actions** tab, choose **Build APK** and press **Run workflow**.
+4. When it turns green, the APK is attached to the run as an artifact (`app-debug.apk`) and published to the **latest** release.
 
 ## Credits
 
-- Icon glyphs: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons). Please check their repository for the licence.
+- Icon glyphs: [Lawnicons](https://github.com/LawnchairLauncher/lawnicons), under the Apache License 2.0 (the licence text is bundled in the app's `assets/LAWNICONS_LICENSE.txt`).
 - Clock fonts: Bebas Neue, Anton, Archivo Black, DM Serif Display, Space Mono, Bungee, Italiana, Michroma and Rubik Mono One, all under the SIL Open Font License (licence texts are bundled in the app's `assets/FONT_LICENSES.txt`).
