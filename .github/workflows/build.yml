@@ -1,26 +1,55 @@
 name: Build APK
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag (e.g. v0.22)'
+        required: true
+        default: 'v0.22'
+        type: string
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Unpack project and add images
         run: |
           unzip -q LiteLauncher.zip
           D=LiteLauncher/app/src/main/res/drawable-nodpi; mkdir -p "$D"
           for f in wall_bg.* wall_cutout.*; do [ -f "$f" ] && cp "$f" "$D/"; done; true
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+
       - name: Build
         working-directory: LiteLauncher
         run: gradle assembleDebug --no-daemon
+
+      - name: Rename APK to LiteHome.apk
+        run: cp LiteLauncher/app/build/outputs/apk/debug/app-debug.apk LiteHome.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: lite-home-apk
-          path: LiteLauncher/app/build/outputs/apk/debug/app-debug.apk
+          path: LiteHome.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: Lite Home ${{ inputs.tag }}
+          files: LiteHome.apk
+          generate_release_notes: true
+          
