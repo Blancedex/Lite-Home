@@ -1,14 +1,24 @@
 # Lite Home
 
-A small, dark, glass-styled Android launcher built around one idea: a huge clock that sits behind your wallpaper.
+A small, dark, glass-styled Android launcher built around one huge clock, flip cards and a fast A to Z drawer.
 
-Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.22**
+![Lite Home](docs/lite-home-hero.png)
+
+Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.24**
 
 ## Download
 
 **[Download the latest APK](../../releases/latest)** (open the link, then tap `LiteHome.apk` under Assets).
 
 No account is needed to download it. The APK is not on the Play Store, so Android will ask you to allow the install (steps below).
+
+## First launch
+
+The first time you open Lite Home you get a short story-style setup: big animated slides that walk through the clock, icons, dock, home screen, drawer and permissions, with the real controls on each slide. It ends with a loading screen that lifts to reveal your home screen. You can run it again any time from the menu (Run setup again).
+
+## Screenshots
+
+![Home, clock settings and menu](docs/lite-home-trio.png)
 
 ## Install on your phone
 
@@ -18,7 +28,9 @@ No account is needed to download it. The APK is not on the Play Store, so Androi
 4. Open Lite Home and set it as your default launcher: hold empty space, then tap **Default launcher** and choose Lite Home.
 5. Optional: give it the permissions in the table below for the music card and the Do Not Disturb card.
 
-**Updating:** download the new APK and install it over the old one. If Android says "App not installed", uninstall the old version first (your settings are lost in that case, so use Backup in the app first).
+**Updating:** from 0.24 on, Lite Home checks GitHub for new releases and shows an **Update** banner above the cards. Tap it and the app downloads the new APK and installs it over itself, keeping all your settings (Android asks you to allow installs from Lite Home once, and to confirm each update).
+
+**Moving to 0.24 from an older build is the one time you need to start fresh:** older builds were signed with a different key, so Android will refuse to install over them. Back up first (menu, Backup & restore, Save backup file), uninstall the old version, install 0.24, then restore the backup from the same menu.
 
 **Going back to your old launcher:** Settings, then Apps, then Default apps, then Home app.
 
@@ -70,12 +82,6 @@ No account is needed to download it. The APK is not on the Play Store, so Androi
 ## Troubleshooting
 
 **"For your security, this setting is currently unavailable" when turning on notification access.** Android blocks some settings for apps that are not installed from the Play Store. Open Settings, then Apps, then Lite Home, tap the three dots at the top right and choose **Allow restricted settings**. Then try notification access again. If that menu item is missing, try the notification access switch once, then look at the three dots again.
-
-**Battery saver from the Battery card (optional).** Tapping the Battery card opens Android's Battery saver settings. To make the tap switch it on and off directly, grant one extra permission once from a computer with adb:
-
-```
-adb shell pm grant com.lite.launcher android.permission.WRITE_SECURE_SETTINGS
-```
 
 **Lite Home is not offered as a default launcher.** Hold empty space, tap **Default launcher**, and pick Lite Home from the list.
 
