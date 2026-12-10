@@ -2,7 +2,7 @@
 
 A small, dark, glass-styled Android launcher built around one huge clock, flip cards and a fast A to Z drawer.
 
-![Lite Home](docs/lite-home-hero.png)
+![Lite Home](Docs/lite-home-hero.png)
 
 Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.26**
 
@@ -18,7 +18,7 @@ The first time you open Lite Home you get a short story-style setup: big animate
 
 ## Screenshots
 
-![Home, clock settings and menu](docs/lite-home-trio.png)
+![Home, clock settings and menu](Docs/lite-home-trio.png)
 
 ## Install on your phone
 
