@@ -2,9 +2,9 @@
 
 A small, dark, glass-styled Android launcher built around one huge clock, flip cards and a fast A to Z drawer.
 
-![Lite Home](Docs/lite-home-hero.png)
+![Lite Home](docs/lite-home-hero.png)
 
-Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.24**
+Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.26**
 
 ## Download
 
@@ -18,7 +18,7 @@ The first time you open Lite Home you get a short story-style setup: big animate
 
 ## Screenshots
 
-![Home, clock settings and menu](Docs/lite-home-trio.png)
+![Home, clock settings and menu](docs/lite-home-trio.png)
 
 ## Install on your phone
 
@@ -28,7 +28,7 @@ The first time you open Lite Home you get a short story-style setup: big animate
 4. Open Lite Home and set it as your default launcher: hold empty space, then tap **Default launcher** and choose Lite Home.
 5. Optional: give it the permissions in the table below for the music card and the Do Not Disturb card.
 
-**Updating:** from 0.24 on, Lite Home checks GitHub for new releases and shows an **Update** banner above the cards. Tap it and the app downloads the new APK and installs it over itself, keeping all your settings (Android asks you to allow installs from Lite Home once, and to confirm each update).
+**Updating:** from 0.24 on, Lite Home checks GitHub for new releases and shows an **Update** banner above the cards. You also get a notification when a release is out. Tap the banner and the app downloads the new APK and installs it over itself, keeping all your settings (Android asks you to allow installs from Lite Home once, and to confirm each update).
 
 **Moving to 0.24 from an older build is the one time you need to start fresh:** older builds were signed with a different key, so Android will refuse to install over them. Back up first (menu, Backup & restore, Save backup file), uninstall the old version, install 0.24, then restore the backup from the same menu.
 
@@ -46,6 +46,7 @@ The first time you open Lite Home you get a short story-style setup: big animate
 **Drawer and search**
 - A to Z drawer with letter shadows, haptic ticks and an optional auto-open when only one app matches.
 - Type a sum in search (`12*8`) and it answers; tap to copy.
+- Cloned and work-profile apps are listed too, marked (clone). This depends on how your phone exposes them.
 - Hide apps, rename apps, a marker on newly installed apps.
 
 **Clock gestures** (off by default, under the clock settings)
