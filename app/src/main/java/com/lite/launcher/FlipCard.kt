@@ -8,137 +8,170 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import kotlin.math.abs
 import kotlin.math.sign
 
-/**
- * Two cards back to back. Swipe sideways and the card turns around its vertical axis like a real card:
- * it follows the finger, and past halfway (or on a flick) it finishes the turn and shows the other face.
- * Taps still reach the visible face.
- */
-class FlipCard(c: Context, private var front: View, private var back: View, private val onFlip: (Int) -> Unit) : FrameLayout(c) {
+class FlipCard(
+    context: Context,
+    private var front: View,
+    private var back: View,
+    private val onFlip: (Int) -> Unit
+) : FrameLayout(context) {
+
     var face = 0
         private set
-    private val slop = ViewConfiguration.get(c).scaledTouchSlop
+
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
     private var startX = 0f
     private var dragging = false
     private var blocked = false
-    private var vt: VelocityTracker? = null
-    private var anim: ValueAnimator? = null
+    private var velocityTracker: VelocityTracker? = null
+    private var settleAnimator: ValueAnimator? = null
 
-    // flip this to -1f if the card turns the opposite way to your finger
-    private val dirSign = 1f
+    private val directionSign = 1f
 
     init {
         addView(front, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         addView(back, LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        cameraDistance = 8000f * c.resources.displayMetrics.density
+        cameraDistance = 8000f * context.resources.displayMetrics.density
         setFace(0)
     }
 
-    fun setFaces(f: View, b: View) {
-        anim?.cancel()
+    fun setFaces(newFront: View, newBack: View) {
+        settleAnimator?.cancel()
         removeAllViews()
-        (f.parent as? ViewGroup)?.removeView(f); (b.parent as? ViewGroup)?.removeView(b)
-        front = f; back = b
-        addView(front, LayoutParams(MATCH_PARENT, MATCH_PARENT)); addView(back, LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        show(0f)
+        (newFront.parent as? ViewGroup)?.removeView(newFront)
+        (newBack.parent as? ViewGroup)?.removeView(newBack)
+        front = newFront
+        back = newBack
+        addView(front, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(back, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        renderAngle(0f)
     }
 
-    fun setFace(f: Int) {
-        anim?.cancel()
-        face = f.coerceIn(0, 1)
-        show(0f)
+    fun setFace(targetFace: Int) {
+        settleAnimator?.cancel()
+        face = targetFace.coerceIn(0, 1)
+        renderAngle(0f)
     }
 
-    /** a = degrees turned from the current face, -180..180. Past 90 the other face shows, turned back so it is not mirrored. */
-    private fun show(a: Float) {
-        val past = abs(a) > 90f
-        val shown = if (past) 1 - face else face
-        front.visibility = if (shown == 0) VISIBLE else INVISIBLE
-        back.visibility = if (shown == 1) VISIBLE else INVISIBLE
-        rotationY = dirSign * (if (past) a - 180f * sign(a) else a)
+    private fun renderAngle(angleDegrees: Float) {
+        val pastHalfway = abs(angleDegrees) > 90f
+        val visibleFace = if (pastHalfway) 1 - face else face
+        front.visibility = if (visibleFace == 0) VISIBLE else INVISIBLE
+        back.visibility = if (visibleFace == 1) VISIBLE else INVISIBLE
+        // Counter-rotate past 90 degrees so the revealed back face renders unmirrored.
+        rotationY = directionSign * (if (pastHalfway) angleDegrees - 180f * sign(angleDegrees) else angleDegrees)
     }
 
-    /** Turns the card once on its own (used by the first-run tour). Call again to turn it back. */
-    fun demoFlip() { if (dragging || anim?.isRunning == true) return; settle(0f, 180f) }
+    fun demoFlip() {
+        if (dragging || settleAnimator?.isRunning == true) return
+        settle(0f, 180f)
+    }
 
-    private fun maybeStartDrag(e: MotionEvent): Boolean {
+    private fun maybeStartDrag(event: MotionEvent): Boolean {
         if (dragging || blocked) return dragging
-        val dx = e.rawX - downX; val dy = e.rawY - downY
-        if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
-            dragging = true; startX = e.rawX
-            vt?.recycle(); vt = VelocityTracker.obtain()
+        val dx = event.rawX - downX
+        val dy = event.rawY - downY
+        if (abs(dx) > touchSlop && abs(dx) > abs(dy) * 1.2f) {
+            dragging = true
+            startX = event.rawX
+            velocityTracker?.recycle()
+            velocityTracker = VelocityTracker.obtain()
             parent?.requestDisallowInterceptTouchEvent(true)
             return true
         }
         return false
     }
 
-    override fun onInterceptTouchEvent(e: MotionEvent): Boolean {
-        when (e.actionMasked) {
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                downX = e.rawX; downY = e.rawY; dragging = false
-                blocked = anim?.isRunning == true
-                if (blocked) return true // mid-turn: swallow the touch
+                downX = event.rawX
+                downY = event.rawY
+                dragging = false
+                blocked = settleAnimator?.isRunning == true
+                if (blocked) return true
             }
-            MotionEvent.ACTION_MOVE -> if (maybeStartDrag(e)) return true
+            MotionEvent.ACTION_MOVE -> if (maybeStartDrag(event)) return true
         }
         return false
     }
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (blocked) { if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) blocked = false; return true }
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (blocked) {
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+                blocked = false
+            }
+            return true
+        }
         if (!dragging) {
-            // no child took this touch (a face without a tap action): we get the events ourselves
-            when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; dragging = false; blocked = anim?.isRunning == true; return true }
-                MotionEvent.ACTION_MOVE -> if (!maybeStartDrag(e)) return true
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    dragging = false
+                    blocked = settleAnimator?.isRunning == true
+                    return true
+                }
+                MotionEvent.ACTION_MOVE -> if (!maybeStartDrag(event)) return true
                 else -> return true
             }
         }
-        vt?.addMovement(e)
-        val w = width.coerceAtLeast(1).toFloat()
-        val a = ((e.rawX - startX) / w * 180f).coerceIn(-180f, 180f)
-        when (e.actionMasked) {
-            MotionEvent.ACTION_MOVE -> show(a)
+        velocityTracker?.addMovement(event)
+        val cardWidth = width.coerceAtLeast(1).toFloat()
+        val angleDegrees = ((event.rawX - startX) / cardWidth * 180f).coerceIn(-180f, 180f)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> renderAngle(angleDegrees)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragging = false
                 var vx = 0f
-                vt?.let { it.computeCurrentVelocity(1000); vx = it.xVelocity; it.recycle() }; vt = null
-                val dir = if (abs(a) > 20f) sign(a) else sign(vx)
-                val flick = abs(vx) > 1100f && sign(vx) == dir && abs(a) > 8f
-                val finish = e.actionMasked == MotionEvent.ACTION_UP && dir != 0f && (abs(a) > 75f || flick)
-                settle(a, if (finish) dir * 180f else 0f)
+                velocityTracker?.let {
+                    it.computeCurrentVelocity(1000)
+                    vx = it.xVelocity
+                    it.recycle()
+                }
+                velocityTracker = null
+                val direction = if (abs(angleDegrees) > 20f) sign(angleDegrees) else sign(vx)
+                val isFlick = abs(vx) > 1100f && sign(vx) == direction && abs(angleDegrees) > 8f
+                val shouldComplete = event.actionMasked == MotionEvent.ACTION_UP &&
+                    direction != 0f &&
+                    (abs(angleDegrees) > 75f || isFlick)
+                settle(angleDegrees, if (shouldComplete) direction * 180f else 0f)
             }
         }
         return true
     }
 
-    private fun settle(from: Float, to: Float) {
-        anim?.cancel()
-        anim = ValueAnimator.ofFloat(from, to).apply {
-            duration = (140 + 260 * abs(to - from) / 180f).toLong()
+    private fun settle(fromDegrees: Float, toDegrees: Float) {
+        settleAnimator?.cancel()
+        settleAnimator = ValueAnimator.ofFloat(fromDegrees, toDegrees).apply {
+            duration = (140 + 260 * abs(toDegrees - fromDegrees) / 180f).toLong()
             interpolator = DecelerateInterpolator(1.3f)
-            addUpdateListener { show(it.animatedValue as Float) }
+            addUpdateListener { renderAngle(it.animatedValue as Float) }
             addListener(object : AnimatorListenerAdapter() {
                 private var cancelled = false
-                override fun onAnimationCancel(a: Animator) { cancelled = true }
-                override fun onAnimationEnd(a: Animator) {
+                override fun onAnimationCancel(animation: Animator) {
+                    cancelled = true
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
                     if (cancelled) return
-                    if (abs(to) > 90f) {
+                    if (abs(toDegrees) > 90f) {
                         face = 1 - face
-                        show(0f)
+                        renderAngle(0f)
                         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         onFlip(face)
-                    } else show(0f)
+                    } else {
+                        renderAngle(0f)
+                    }
                 }
             })
             start()
