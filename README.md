@@ -4,7 +4,7 @@ A small, dark, glass-styled Android launcher built around one huge clock, flip c
 
 ![Lite Home](Docs/lite-home-hero.png)
 
-Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.26**
+Package `com.lite.launcher` · Android 10+ (minSdk 29) · current version **0.29**
 
 ## Download
 
@@ -38,10 +38,10 @@ The first time you open Lite Home you get a short story-style setup: big animate
 
 **Home screen**
 - Giant clock in three styles (Stacked, Inline, Joined), ten fonts, adjustable size and position, 12 or 24 hour, several date formats.
-- Glass cards: Battery (swipe to flip to a Flashlight), Bluetooth (swipe to flip to Do Not Disturb) and a music card with an equaliser.
-- Search bar, dock with 3 to 6 icons, and an A to Z letter strip on the right.
+- Glass cards: Battery (swipe to flip to a Flashlight), Bluetooth (swipe to flip to Do Not Disturb), Wi-Fi, Calculator, Battery saver, Location, and a music card with an equaliser.
+- Search bar, dock with 1 to 3 rows (stacked or swipeable), and an A to Z letter strip on the right.
 - Rearrange dock mode: icons wiggle, drag to reorder.
-- Fade-in ripple when you come back home (can be turned off).
+- Wave reveal ripple when you come back home (can be turned off).
 
 **Drawer and search**
 - A to Z drawer with letter shadows, haptic ticks and an optional auto-open when only one app matches.
@@ -61,6 +61,7 @@ The first time you open Lite Home you get a short story-style setup: big animate
 ## First run
 
 - **Hold empty space** on the home screen to open the Lite Home menu. Hold the clock to change its size, position and style.
+- **Hold a card** to choose what appears on its front and back faces.
 - **Music card:** tap "Enable music card" and turn on notification access for Lite Home.
 - **Do Not Disturb card:** tap it once to grant Do Not Disturb access.
 
@@ -93,14 +94,18 @@ The first time you open Lite Home you get a short story-style setup: big animate
 - OPPO / ColorOS draws its own animation when you swipe out of an app, and that lag cannot be changed from a third-party launcher.
 - Apps hidden in the phone's own Settings may stay invisible to every launcher, depending on how the system hides them.
 - Built and tested on one phone (OPPO A78 5G, ColorOS 15). Other devices may behave differently.
-- The APK is a debug build, signed with a debug key.
 
 ## Build it yourself
 
-1. Fork this repository.
-2. Upload the project as `LiteLauncher.zip` in the repository root. The workflow unpacks that file, adds the wallpaper images and builds.
-3. Open the **Actions** tab, choose **Build APK** and press **Run workflow**.
-4. When it turns green, the APK is attached to the run as an artifact (`app-debug.apk`) and published to the **latest** release.
+1. Clone or fork this repository:
+   ```bash
+   git clone https://github.com/Blancedex/Lite-Home.git
+   ```
+2. Open the project in Android Studio or build directly with Gradle:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+3. You can also trigger the **Build APK** workflow in the **Actions** tab to compile `app-debug.apk` and publish it to the **latest** release.
 
 ## Development & License
 
