@@ -40,8 +40,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Ensure signing keystore exists
+        run: |
+          if [ ! -f app/lite-home.keystore ]; then
+            keytool -genkeypair -v -keystore app/lite-home.keystore -storepass litehome123 -alias litehome -keypass litehome123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LiteHome,O=LiteHome,C=US"
+          fi
+
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: gradle assembleDebug
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk LiteHome.apk
