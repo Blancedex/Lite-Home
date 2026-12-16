@@ -2,14 +2,11 @@ name: Build APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - 'README.md'
-      - 'CHANGELOG.md'
-      - 'LICENSE'
-      - 'Docs/**'
+    inputs:
+      version:
+        description: 'Release version tag (e.g. v0.30)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -58,10 +55,10 @@ jobs:
           name: lite-home-apk
           path: LiteHome.apk
 
-      - name: Publish to latest release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: Lite Home Latest
+          tag_name: ${{ inputs.version }}
+          name: Lite Home ${{ inputs.version }}
           files: LiteHome.apk
           generate_release_notes: true
