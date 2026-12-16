@@ -3,35 +3,75 @@ package com.lite.launcher
 import android.content.SharedPreferences
 import android.graphics.Color
 
-/**
- * One definition of the icon look. Every icon is built from this, and the cache key contains all of it,
- * so changing anything here makes the icons regenerate by themselves.
- */
+enum class IconShape(val id: Int) {
+    CIRCLE(0),
+    SQUIRCLE(1),
+    ROUNDED(2);
+
+    companion object {
+        fun fromId(id: Int): IconShape = entries.find { it.id == id } ?: SQUIRCLE
+    }
+}
+
+enum class IconPlate(val id: Int, val topColor: Int, val bottomColor: Int) {
+    BLACK(0, 0xFF2A2A2D.toInt(), 0xFF0B0B0C.toInt()),
+    GRAPHITE(1, 0xFF3A3A3F.toInt(), 0xFF1C1C1F.toInt()),
+    MIDNIGHT(2, 0xFF1B2236.toInt(), 0xFF080B14.toInt());
+
+    companion object {
+        fun fromId(id: Int): IconPlate = entries.find { it.id == id } ?: BLACK
+    }
+}
+
+enum class IconTint(val id: Int, val color: Int) {
+    WHITE(0, Color.WHITE),
+    CREAM(1, 0xFFF2E9D8.toInt()),
+    GREY(2, 0xFFB9B9BF.toInt());
+
+    companion object {
+        fun fromId(id: Int): IconTint = entries.find { it.id == id } ?: WHITE
+    }
+}
+
 data class IconTheme(
-    val shape: Int,   // 0 circle, 1 squircle, 2 rounded
-    val plate: Int,   // 0 black, 1 graphite, 2 midnight
-    val tint: Int,    // 0 white, 1 cream, 2 grey
-    val logoPct: Int, // longest side of the logo, percent of the icon
-    val rim: Int,     // rim brightness 0..255
-    val shine: Int    // top shine brightness 0..255
+    val shape: Int,
+    val plate: Int,
+    val tint: Int,
+    val logoPct: Int,
+    val rim: Int,
+    val shine: Int
 ) {
+    val iconShape: IconShape
+        get() = IconShape.fromId(shape)
+
+    val iconPlate: IconPlate
+        get() = IconPlate.fromId(plate)
+
+    val iconTint: IconTint
+        get() = IconTint.fromId(tint)
+
     val tintColor: Int
-        get() = when (tint) { 1 -> 0xFFF2E9D8.toInt(); 2 -> 0xFFB9B9BF.toInt(); else -> Color.WHITE }
+        get() = iconTint.color
 
     val plateTop: Int
-        get() = when (plate) { 1 -> 0xFF3A3A3F.toInt(); 2 -> 0xFF1B2236.toInt(); else -> 0xFF2A2A2D.toInt() }
+        get() = iconPlate.topColor
 
     val plateBottom: Int
-        get() = when (plate) { 1 -> 0xFF1C1C1F.toInt(); 2 -> 0xFF080B14.toInt(); else -> 0xFF0B0B0C.toInt() }
+        get() = iconPlate.bottomColor
 
     fun key() = "e$ENGINE-s$shape-p$plate-t$tint-l$logoPct-r$rim-h$shine"
 
     companion object {
-        /** Bump when the drawing code changes, so old cached icons are thrown away. */
+        // Increment when icon rendering changes to invalidate cached bitmaps.
         const val ENGINE = 4
 
-        fun load(p: SharedPreferences) = IconTheme(
-            p.getInt("iconShape", 1), p.getInt("iconPlate", 0), p.getInt("iconTint", 0), 54, 150, 60
+        fun load(prefs: SharedPreferences) = IconTheme(
+            shape = prefs.getInt("iconShape", IconShape.SQUIRCLE.id),
+            plate = prefs.getInt("iconPlate", IconPlate.BLACK.id),
+            tint = prefs.getInt("iconTint", IconTint.WHITE.id),
+            logoPct = 54,
+            rim = 150,
+            shine = 60
         )
     }
 }
