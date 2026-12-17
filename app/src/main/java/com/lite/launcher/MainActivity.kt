@@ -596,7 +596,6 @@ class MainActivity : Activity() {
         touchCol.addView(note("Each digit is that many short buzzes, a zero is one long buzz."))
         showFloat(listOf("Position" to posTab, "Style" to styleCol, "Touch" to touchCol), 372, { fadeViews(bottomStack, strip, out = true) }, { restoreAll() })
     }
-
     private lateinit var flipA: FlipCard
     private lateinit var flipB: FlipCard
     private lateinit var faceViews: Map<CardFace, View>
@@ -970,7 +969,10 @@ class MainActivity : Activity() {
     }
 
     private fun scheduleScan(force: Boolean = false) {
-        if (scanning) return
+        if (scanning) {
+            if (force) appsDirty = true
+            return
+        }
         val stale = System.currentTimeMillis() - appsLoadedAt > 10 * 60 * 1000L
         if (!force && !appsDirty && !stale && allApps.isNotEmpty()) return
         scanning = true
@@ -980,6 +982,7 @@ class MainActivity : Activity() {
             val ms = android.os.SystemClock.elapsedRealtime() - t0
             runOnUiThread {
                 scanning = false
+                val retry = appsDirty
                 if (list != null) {
                     lastScanMs = ms
                     appsLoadedAt = System.currentTimeMillis()
@@ -989,6 +992,7 @@ class MainActivity : Activity() {
                         loadDrawerData()
                     }
                 }
+                if (retry) scheduleScan(true)
             }
         }.start()
     }
@@ -1185,16 +1189,13 @@ class MainActivity : Activity() {
         showFloat(listOf(a.label to col), 400, {
             hideFab()
             fadeViews(strip, out = true)
-            for (i in 0 until drawerCol.childCount) {
-                val c = drawerCol.getChildAt(i)
-                if (c !== row) c.animate().alpha(0f).setDuration(220).start()
-            }
+            drawerCol.animate().alpha(0.15f).setDuration(180).withLayer().start()
             row.animate().translationY(dy).setDuration(300).setInterpolator(DecelerateInterpolator(1.6f)).start()
         }, {
             heldRow = null
             row.animate().translationY(0f).setDuration(260).setInterpolator(DecelerateInterpolator(1.4f)).start()
             fadeViews(strip, out = false)
-            for (i in 0 until drawerCol.childCount) drawerCol.getChildAt(i).animate().alpha(1f).setDuration(220).start()
+            drawerCol.animate().alpha(1f).setDuration(180).withLayer().start()
             if (drawerOpen) showFab()
         })
     }
@@ -1463,7 +1464,6 @@ class MainActivity : Activity() {
         pendingPkg = pkg
         startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*"), 9)
     }
-
     // ---------- Google search bar ----------
     private fun tryStart(vararg intents: Intent) {
         for (i in intents) {
@@ -1688,6 +1688,7 @@ class MainActivity : Activity() {
         renderDock()
         reloadWall()
         IconFactory.prewarm(this, 1500) { IconFactory.warm(this) }
+        scheduleScan(true)
         if (prefs.getBoolean("setupDone", false)) {
             if (!askPermissions()) maybeAskDefault()
         }
@@ -1950,7 +1951,7 @@ class MainActivity : Activity() {
                 val h = headerView(k)
                 heads[k] = h
                 drawerCol.addView(h)
-                list.forEach { drawerCol.addView(appRow(it, false)) }
+                list.forEach { drawerCol.addView(appRow(it, true)) }
             }
             listBuilt = true
         } else {
@@ -1959,7 +1960,7 @@ class MainActivity : Activity() {
             val calc = Calc.eval(filter)
             if (calc != null) drawerCol.addView(calcRow(calc))
             else if (res.isEmpty()) drawerCol.addView(emptyNote("No apps found"))
-            res.forEach { drawerCol.addView(appRow(it, false)) }
+            res.forEach { drawerCol.addView(appRow(it, true)) }
             listBuilt = false
         }
     }
@@ -2285,6 +2286,10 @@ class MainActivity : Activity() {
                 hideFab()
                 cancelRipple()
                 drawerOpen = true
+                if (allApps.isEmpty() || appsDirty) {
+                    appsDirty = true
+                    scheduleScan(true)
+                }
                 drawerList.animate().cancel()
                 if (contentMode != DrawerMode.APP_LIST || !listBuilt) buildList(null)
                 if (wasOpen) drawerList.animate().alpha(0f).setDuration(100).start()
@@ -2292,6 +2297,7 @@ class MainActivity : Activity() {
                     drawerList.alpha = 0f
                     drawerList.visibility = View.VISIBLE
                 }
+                drawerList.requestLayout()
                 dragBlock.animate().cancel()
                 dragBlock.alpha = 1f
                 dragBlock.visibility = View.VISIBLE
@@ -2341,7 +2347,6 @@ class MainActivity : Activity() {
             if (floatOpen && floatAbove) updateFloatMargin()
         }
     }
-
     // ---------- default launcher + keep alive ----------
     private fun maybeAskDefault() {
         if (prefs.getBoolean("askedDefault", false)) return
