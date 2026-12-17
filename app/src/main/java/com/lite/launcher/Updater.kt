@@ -65,25 +65,23 @@ object Updater {
         if (out.length() > 100_000) out else null
     } catch (_: Exception) { null }
 
-    /** Hands the APK to the system installer. Android asks for one confirmation, then replaces the app and keeps its data. */
+    /** Hands the APK to the system installer directly via a foreground Activity PendingIntent so ColorOS does not block it. */
     fun install(ctx: Context, apk: File) {
         try {
             val pi = ctx.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             params.setSize(apk.length())
-            // ColorOS / Android 12+ can drop silent USER_ACTION_NOT_REQUIRED self-updates; always request user confirmation.
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
             val id = pi.createSession(params)
             pi.openSession(id).use { s ->
                 apk.inputStream().use { ins -> s.openWrite("lite.apk", 0, apk.length()).use { os -> ins.copyTo(os); s.fsync(os) } }
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-                val pending = PendingIntent.getBroadcast(
+                val pending = PendingIntent.getActivity(
                     ctx,
                     id,
-                    Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName),
+                    Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     flags
                 )
-                toast(ctx, "Starting installer…")
                 s.commit(pending.intentSender)
             }
         } catch (e: Exception) {
