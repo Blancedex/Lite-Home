@@ -3,8 +3,9 @@
 Newest first.
 
 ## v0.29
-- Update reveal: the screen shakes with a rising tone, the banner pops in and a ripple spreads out around it. It plays the first time an update is found and when you tap Check for updates.
-- Return animation is now a wave that spreads out from the app you came from.
+- Update reveal: the screen shakes with a rising tone, then the banner pops in like a ball and pushes everything around it outward, squished and tilted, before it all springs back in a wave. It plays the first time an update is found and when you tap Check for updates.
+- Return animation is now a wave that spreads out from the app you came from, with no delay. In the menu it is a single on/off switch.
+- Removed the Wi-Fi, Calculator, Battery saver and Location card faces.
 - Setup: the clock preview stays on screen and smoothly resizes between slides. Dock and drawer pages redesigned, headlines fit the screen.
 - Soft fades where menus and setup screens run out of space, instead of hard cuts.
 - Permissions page: cleaner settings icon.
