@@ -1508,7 +1508,18 @@ class MainActivity : Activity() {
             @Suppress("DEPRECATION")
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
         }
-
+        val pkgFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(pkgRx, pkgFilter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(pkgRx, pkgFilter)
+        }
         clockView = DepthClockView(this).apply {
             onHold = { onClock -> if (onClock) openClockWindow() else homeMenu() }
             onTap = { which -> if (!floatOpen && !drawerOpen) { if (which == 0) openClockApp() else openCalendarApp() } }
@@ -3241,7 +3252,6 @@ class MainActivity : Activity() {
         registerReceiver(btRx, IntentFilter(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED).apply { addAction(BluetoothAdapter.ACTION_STATE_CHANGED) })
         registerReceiver(battRx, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { showBattery(it) }
         registerReceiver(pwrRx, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
-        registerReceiver(pkgRx, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addDataScheme("package") })
         registerReceiver(dndRx, IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED))
         try { getSystemService(CameraManager::class.java)?.registerTorchCallback(torchCb, null) } catch (_: Exception) {}
         showDnd()
@@ -3259,7 +3269,7 @@ class MainActivity : Activity() {
         try { unregisterReceiver(tickRx) } catch (_: Exception) {}
         if (lateRegistered) {
             lateRegistered = false
-            for (r in arrayOf(btRx, battRx, pkgRx, pwrRx, dndRx)) {
+            for (r in arrayOf(btRx, battRx, pwrRx, dndRx)) {
                 try { unregisterReceiver(r) } catch (_: Exception) {}
             }
             try { getSystemService(CameraManager::class.java)?.unregisterTorchCallback(torchCb) } catch (_: Exception) {}
@@ -3268,7 +3278,10 @@ class MainActivity : Activity() {
         ctrl = null
         try { getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsCb) } catch (_: Exception) {}
     }
-
+    override fun onDestroy() {
+        super.onDestroy()
+        try { unregisterReceiver(pkgRx) } catch (_: Exception) {}
+    }
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i)
                 val status = i?.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999) ?: -999
