@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.widget.Toast
 import org.json.JSONObject
 import java.io.File
@@ -16,6 +18,12 @@ import java.net.URL
 object Updater {
     const val REPO = "Blancedex/Lite-Home"
     class Info(val version: String, val url: String, val size: Long, val notes: String = "")
+
+    private fun toast(ctx: Context, msg: String) {
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_LONG).show()
+        }
+    }
 
     /** true when [remote] (like "0.25") is newer than [local] ("0.24") */
     fun newer(remote: String, local: String): Boolean {
@@ -59,22 +67,27 @@ object Updater {
 
     /** Hands the APK to the system installer. Android asks for one confirmation, then replaces the app and keeps its data. */
     fun install(ctx: Context, apk: File) {
-        val pi = ctx.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setSize(apk.length())
-        // ColorOS / Android 12+ can drop silent USER_ACTION_NOT_REQUIRED self-updates; always request user confirmation.
-        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
-        val id = pi.createSession(params)
-        pi.openSession(id).use { s ->
-            apk.inputStream().use { ins -> s.openWrite("lite.apk", 0, apk.length()).use { os -> ins.copyTo(os); s.fsync(os) } }
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            val pending = PendingIntent.getBroadcast(
-                ctx,
-                id,
-                Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName),
-                flags
-            )
-            s.commit(pending.intentSender)
+        try {
+            val pi = ctx.packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setSize(apk.length())
+            // ColorOS / Android 12+ can drop silent USER_ACTION_NOT_REQUIRED self-updates; always request user confirmation.
+            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            val id = pi.createSession(params)
+            pi.openSession(id).use { s ->
+                apk.inputStream().use { ins -> s.openWrite("lite.apk", 0, apk.length()).use { os -> ins.copyTo(os); s.fsync(os) } }
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                val pending = PendingIntent.getBroadcast(
+                    ctx,
+                    id,
+                    Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName),
+                    flags
+                )
+                toast(ctx, "Starting installer…")
+                s.commit(pending.intentSender)
+            }
+        } catch (e: Exception) {
+            toast(ctx, "Installer error: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 }
@@ -86,7 +99,13 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                if (confirm != null) try { c.startActivity(confirm) } catch (_: Exception) {}
+                if (confirm != null) {
+                    try {
+                        c.startActivity(confirm)
+                    } catch (e: Exception) {
+                        Toast.makeText(c, "Could not open installer: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
             }
             PackageInstaller.STATUS_FAILURE,
             PackageInstaller.STATUS_FAILURE_ABORTED,
