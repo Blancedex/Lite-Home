@@ -3230,24 +3230,6 @@ class MainActivity : Activity() {
         pendingRipple = false
     }
     @Suppress("DEPRECATION")
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        val status = intent.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999)
-        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-            if (confirm != null) {
-                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                try {
-                    startActivity(confirm)
-                } catch (e: Exception) {
-                    Toast.makeText(this, "Could not open installer: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-            }
-        } else if (status != -999 && status != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
-            val msg = intent.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Install failed ($status)"
-            Toast.makeText(this, "Update failed: $msg", Toast.LENGTH_LONG).show()
-        }
-    }
     
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
@@ -3289,6 +3271,25 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent?) {
         super.onNewIntent(i)
+                val status = i?.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999) ?: -999
+        if (status == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val confirm = i?.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            if (confirm != null) {
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                try {
+                    startActivity(confirm)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Could not open installer: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        } else if (status != -999 && status != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+            val msg = i?.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Install failed ($status)"
+            Toast.makeText(this, "Update failed: $msg", Toast.LENGTH_LONG).show()
+            return
+        }
+        
         endRearrange()
         closeDrawer()
         closeFloat()
