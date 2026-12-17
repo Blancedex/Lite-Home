@@ -96,21 +96,6 @@ class MainActivity : Activity() {
         MENU
     }
 
-    private enum class CardFace(val id: Int, val title: String) {
-        BATTERY(0, "Battery"),
-        FLASHLIGHT(1, "Flashlight"),
-        BLUETOOTH(2, "Bluetooth"),
-        DND(3, "Do Not Disturb"),
-        WIFI(4, "Wi-Fi"),
-        CALCULATOR(5, "Calculator"),
-        BATTERY_SAVER(6, "Battery saver"),
-        LOCATION(7, "Location");
-
-        companion object {
-            fun fromId(id: Int): CardFace = entries.getOrElse(id) { BATTERY }
-        }
-    }
-
     private enum class IconRenderMode(val id: Int, val label: String) {
         AUTO(0, "Auto"),
         LAYER(4, "Layer"),
@@ -615,31 +600,6 @@ class MainActivity : Activity() {
     private lateinit var flipA: FlipCard
     private lateinit var flipB: FlipCard
     private lateinit var faceViews: Map<CardFace, View>
-    private lateinit var wifiRing: BtRing
-    private lateinit var wifiValue: TextView
-    private lateinit var calcRing: BtRing
-    private lateinit var calcValue: TextView
-    private lateinit var saverRing: BtRing
-    private lateinit var saverValue: TextView
-    private lateinit var locRing: BtRing
-    private lateinit var locValue: TextView
-
-    private fun smallFace(lab: String, value: TextView, ring: BtRing, tap: () -> Unit): View {
-        val rowL = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            addView(value, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(ring, LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(4) })
-        }
-        return card(LinearLayout(this).apply {
-            addView(FrameLayout(this@MainActivity).apply {
-                addView(label(lab).apply { textSize = 12f }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.TOP))
-                addView(rowL, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-            }, LinearLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }).apply {
-            setPadding(dp(14), dp(10), dp(8), dp(10))
-            pressable().setOnClickListener { tap() }
-        }
-    }
 
     private fun openBattery() {
         try {
@@ -699,43 +659,6 @@ class MainActivity : Activity() {
             { fadeViews(homeLayer, strip, out = true) },
             { restoreAll() }
         )
-    }
-
-    private fun showWifi() {
-        if (!::wifiRing.isInitialized) return
-        val on = try {
-            (applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager).isWifiEnabled
-        } catch (_: Exception) {
-            false
-        }
-        wifiValue.text = if (on) "On" else "Off"
-        wifiRing.setOn(on, on != wifiRing.isOn)
-    }
-
-    private fun showSaver() {
-        if (!::saverRing.isInitialized) return
-        val on = getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
-        saverValue.text = if (on) "On" else "Off"
-        saverRing.setOn(on, on != saverRing.isOn)
-    }
-
-    private fun showLoc() {
-        if (!::locRing.isInitialized) return
-        val on = try {
-            getSystemService(android.location.LocationManager::class.java)?.isLocationEnabled == true
-        } catch (_: Exception) {
-            false
-        }
-        locValue.text = if (on) "On" else "Off"
-        locRing.setOn(on, on != locRing.isOn)
-    }
-
-    private val faceRx = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) {
-            showWifi()
-            showSaver()
-            showLoc()
-        }
     }
 
     private fun applyClockTo(v: DepthClockView, gestures: Boolean) {
@@ -827,7 +750,9 @@ class MainActivity : Activity() {
                 strip.shadows = !shadowOn
             },
             Triple(6, "Drawer feel") { drawerFeel() },
-            Triple(13, if (prefs.getBoolean("retAnim", true)) "Return animation: on" else "Return animation: off") { returnAnimWindow() },
+            Triple(13, if (prefs.getBoolean("retAnim", true)) "Return animation: on" else "Return animation: off") {
+                prefs.edit().putBoolean("retAnim", !prefs.getBoolean("retAnim", true)).apply()
+            },
             Triple(11, "Card faces") {
                 showFloat(listOf("Card faces" to facesColumn(null) {}), 560, { fadeViews(homeLayer, strip, out = true) }, { restoreAll() })
             },
@@ -1657,42 +1582,15 @@ class MainActivity : Activity() {
         battFlip.setFace(prefs.getInt("flipA", 0))
         hpFlip.setFace(prefs.getInt("flipB", 0))
 
-        wifiRing = BtRing(this).apply { kind = 3; contentDescription = "Wi-Fi" }
-        wifiValue = value().apply { textSize = 26f; text = "Off" }
-        calcRing = BtRing(this).apply { kind = 4; contentDescription = "Calculator"; setOn(true, false) }
-        calcValue = value().apply { textSize = 26f; text = "Open" }
-        saverRing = BtRing(this).apply { kind = 5; contentDescription = "Battery saver" }
-        saverValue = value().apply { textSize = 26f; text = "Off" }
-        locRing = BtRing(this).apply { kind = 6; contentDescription = "Location" }
-        locValue = value().apply { textSize = 26f; text = "Off" }
-
-        val wifiCard = smallFace("Wi-Fi", wifiValue, wifiRing) {
-            try { startActivity(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)) }
-            catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) } catch (_: Exception) {} }
-        }
-        val calcCard = smallFace("Calculator", calcValue, calcRing) {
-            try { startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            catch (_: Exception) { Toast.makeText(this, "No calculator app found", Toast.LENGTH_SHORT).show() }
-        }
-        val saverCard = smallFace("Battery saver", saverValue, saverRing) {
-            try { startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) } catch (_: Exception) {}
-        }
-        val locCard = smallFace("Location", locValue, locRing) {
-            try { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) } catch (_: Exception) {}
-        }
-
         flipA = battFlip
         flipB = hpFlip
         faceViews = mapOf(
             CardFace.BATTERY to battCard,
             CardFace.FLASHLIGHT to flashCard,
             CardFace.BLUETOOTH to hpCard,
-            CardFace.DND to dndCard,
-            CardFace.WIFI to wifiCard,
-            CardFace.CALCULATOR to calcCard,
-            CardFace.BATTERY_SAVER to saverCard,
-            CardFace.LOCATION to locCard
+            CardFace.DND to dndCard
         )
+        CardFace.sanitize(prefs) { c, sd -> faceKey(c, sd) }
         applyFaces()
 
         val battW = (resources.displayMetrics.widthPixels - dp(32) - gap) / 2
@@ -2609,8 +2507,8 @@ class MainActivity : Activity() {
 
     private fun revealHome() {
         rippleItems = rippleList()
-        placeForRipple(rippleItems, PointF(resources.displayMetrics.widthPixels / 2f, resources.displayMetrics.heightPixels * 0.95f))
-        runRipple(true)
+        returnWave.prepare(rippleItems)
+        runRipple(PointF(resources.displayMetrics.widthPixels / 2f, resources.displayMetrics.heightPixels * 0.95f))
     }
 
     private fun isDefaultHome() = Build.VERSION.SDK_INT >= 29 && getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
@@ -2793,7 +2691,6 @@ class MainActivity : Activity() {
             column(
                 facesColumn(null) {},
                 onoff("Return ripple when you come back home", "retAnim", true) {},
-                rul("Delay", "retDelay", 10) {},
                 pillBtn("Choose music apps") { chooseMusicApps() }
             )
         }
@@ -2925,7 +2822,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(16), dp(14), dp(10))
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.argb(70, 255, 255, 255), Color.argb(26, 255, 255, 255))
+                intArrayOf(Color.argb(236, 30, 30, 34), Color.argb(236, 14, 14, 18))
             ).apply {
                 cornerRadius = dpf(28f)
                 setStroke(dp(1), Color.argb(90, 255, 255, 255))
@@ -3029,71 +2926,14 @@ class MainActivity : Activity() {
 
     // ---------- update reveal ----------
     private var revealing = false
-    private var revealAnim: ValueAnimator? = null
     private var revealTries = 0
-    private var revealPopped = false
     private var revealVersion = ""
-    private val warp by lazy { WarpFx(homeLayer) }
+    private var reveal: UpdateReveal? = null
 
-    // Synthesizes a 180 Hz -> 900 Hz exponential sweep followed by a 1.5 kHz pop on a background PCM AudioTrack.
-    private fun playWhine(ms: Int) {
-        Thread {
-            try {
-                val sr = 22050
-                val whine = sr * ms / 1000
-                val pop = sr * 140 / 1000
-                val buf = ShortArray(whine + pop)
-                var ph = 0.0
-                for (i in 0 until whine) {
-                    val p = i / whine.toDouble()
-                    val f = 180.0 * Math.pow(5.0, p)
-                    ph += 2.0 * Math.PI * f / sr
-                    val env = Math.min(1.0, p * 14.0) * (0.25 + 0.75 * p)
-                    buf[i] = (Math.sin(ph) * env * 8000.0).toInt().toShort()
-                }
-                for (i in 0 until pop) {
-                    val t = i / sr.toDouble()
-                    buf[whine + i] = (Math.sin(2.0 * Math.PI * 1500.0 * t) * Math.exp(-t * 32.0) * 11000.0).toInt().toShort()
-                }
-                val at = android.media.AudioTrack.Builder()
-                    .setAudioAttributes(
-                        android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        android.media.AudioFormat.Builder()
-                            .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(sr)
-                            .setChannelMask(android.media.AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(buf.size * 2)
-                    .setTransferMode(android.media.AudioTrack.MODE_STATIC)
-                    .build()
-                at.write(buf, 0, buf.size)
-                at.play()
-                Thread.sleep(ms + 400L)
-                at.release()
-            } catch (_: Throwable) {}
-        }.start()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun buzzBuildUp() {
-        try {
-            val v = getSystemService(Vibrator::class.java) ?: return
-            val n = 12
-            val timings = LongArray(n * 2) { if (it % 2 == 0) 32L else 68L }
-            val amps = IntArray(n * 2) { if (it % 2 == 0) 40 + 215 * (it / 2) / (n - 1) else 0 }
-            v.vibrate(VibrationEffect.createWaveform(timings, amps, -1))
-        } catch (_: Throwable) {}
-    }
-
+    // Waits until the home screen is idle, then hands the animation to UpdateReveal.
     private fun startReveal(version: String) {
         if (revealing || bannerShown) return
-        val busy = !started || floatOpen || drawerOpen || setup != null || rearrange || pendingRipple || rippleAnims.any { it.isStarted }
+        val busy = !started || floatOpen || drawerOpen || setup != null || rearrange || pendingRipple || returnWave.running
         if (busy) {
             if (++revealTries > 40) {
                 revealTries = 0
@@ -3108,9 +2948,7 @@ class MainActivity : Activity() {
         }
         revealTries = 0
         revealing = true
-        revealPopped = false
         revealVersion = version
-        val dm = resources.displayMetrics
         val lp = updateBanner.layoutParams as LinearLayout.LayoutParams
         lp.height = 0
         lp.bottomMargin = 0
@@ -3118,113 +2956,28 @@ class MainActivity : Activity() {
         updateBanner.alpha = 0f
         val full = bannerFullHeight()
         val gap = dp(12)
-        val panelTop = rectIn(panel)?.top ?: (dm.heightPixels * 0.6f)
+        val panelTop = rectIn(panel)?.top ?: (resources.displayMetrics.heightPixels * 0.6f)
         val cx = (panel.paddingLeft + panel.width - panel.paddingRight) / 2f
         val cy = panelTop - gap - full / 2f
         updateBanner.pivotX = updateBanner.measuredWidth / 2f
         updateBanner.pivotY = full / 2f
-        val items = rippleList()
-        val maxR = Math.hypot(dm.widthPixels.toDouble(), dm.heightPixels.toDouble()).toFloat()
-        var dists: FloatArray? = null
-        val tA = 1200f
-        val tB = 280f
-        val tC = 780f
-        playWhine(tA.toInt())
-        buzzBuildUp()
-        val anim = ValueAnimator.ofFloat(0f, tA + tB + tC).apply {
-            duration = (tA + tB + tC).toLong()
-            interpolator = LinearInterpolator()
-            addUpdateListener { ua ->
-                val t = ua.animatedValue as Float
-                if (t < tA) {
-                    val p = t / tA
-                    val amp = dpf(1.2f + 8f * p * p)
-                    val dx = (Math.sin(t * 0.11) * amp).toFloat()
-                    val dy = (Math.cos(t * 0.15) * amp * 0.6f).toFloat()
-                    homeLayer.translationX = dx
-                    homeLayer.translationY = dy
-                    strip.translationX = dx
-                    strip.translationY = dy
-                } else if (t < tA + tB) {
-                    if (!revealPopped) {
-                        revealPopped = true
-                        homeLayer.translationX = 0f
-                        homeLayer.translationY = 0f
-                        strip.translationX = 0f
-                        strip.translationY = 0f
-                        lp.height = full
-                        lp.bottomMargin = gap
-                        updateBanner.visibility = View.VISIBLE
-                        updateBanner.scaleX = 0.6f
-                        updateBanner.scaleY = 0.6f
-                        updateBanner.alpha = 0f
-                        updateBanner.layoutParams = lp
-                        window.decorView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    }
-                    val f = (t - tA) / tB
-                    val sc = 0.6f + 0.4f * android.view.animation.OvershootInterpolator(1.3f).getInterpolation(f)
-                    updateBanner.scaleX = sc
-                    updateBanner.scaleY = sc
-                    updateBanner.alpha = Math.min(1f, f * 3f)
-                    warp.set(cx, cy, dpf(240f), dpf(16f) * Math.sin(Math.PI * f).toFloat(), 0f, 1f, 0f)
-                } else {
-                    if (dists == null) {
-                        dists = FloatArray(items.size) { i ->
-                            rectIn(items[i])?.let { r -> Math.hypot((r.centerX() - cx).toDouble(), (r.centerY() - cy).toDouble()).toFloat() } ?: 0f
-                        }
-                    }
-                    updateBanner.scaleX = 1f
-                    updateBanner.scaleY = 1f
-                    updateBanner.alpha = 1f
-                    val g = (t - tA - tB) / tC
-                    val e = 1f - (1f - g) * (1f - g)
-                    val rr = e * maxR * 0.9f
-                    val rw = dpf(70f)
-                    val amp = dpf(20f) * Math.pow((1f - g).toDouble(), 1.5).toFloat()
-                    if (warp.supported) {
-                        warp.set(cx, cy, 0f, 0f, rr, rw, amp)
-                    } else {
-                        dists?.let { ds ->
-                            items.forEachIndexed { i, v ->
-                                val x = (ds[i] - rr) / rw
-                                val k = (0.05f * Math.exp((-x * x).toDouble()) * (1f - g)).toFloat()
-                                v.scaleX = 1f + k
-                                v.scaleY = 1f + k
-                            }
-                        }
-                    }
-                }
+        reveal = UpdateReveal(
+            this, updateBanner, lp, clockView,
+            shaken = listOf(homeLayer, strip),
+            pushed = rippleList().filter { it !== strip },
+            rectOf = { rectIn(it) }
+        ) { popped ->
+            if (popped) {
+                bannerShown = true
+                prefs.edit().putString("updRevealed", revealVersion).apply()
             }
-            addListener(object : android.animation.AnimatorListenerAdapter() {
-                override fun onAnimationEnd(a: android.animation.Animator) {
-                    homeLayer.translationX = 0f
-                    homeLayer.translationY = 0f
-                    strip.translationX = 0f
-                    strip.translationY = 0f
-                    warp.clear()
-                    items.forEach { it.scaleX = 1f; it.scaleY = 1f }
-                    updateBanner.scaleX = 1f
-                    updateBanner.scaleY = 1f
-                    if (revealPopped) {
-                        updateBanner.alpha = 1f
-                        bannerShown = true
-                        prefs.edit().putString("updRevealed", revealVersion).apply()
-                    } else {
-                        lp.height = 0
-                        lp.bottomMargin = 0
-                        updateBanner.visibility = View.GONE
-                    }
-                    revealing = false
-                    revealAnim = null
-                }
-            })
-        }
-        revealAnim = anim
-        anim.start()
+            revealing = false
+            reveal = null
+        }.also { it.start(full, gap, cx, cy) }
     }
 
     private fun cancelReveal() {
-        revealAnim?.cancel()
+        reveal?.cancel()
     }
 
     private fun applyUpdate(info: Updater.Info, cur: String, force: Boolean = false) {
@@ -3417,7 +3170,7 @@ class MainActivity : Activity() {
 
     // ---------- return-to-home ripple ----------
     private var rippleItems: List<View> = emptyList()
-    private val rippleAnims = ArrayList<android.animation.Animator>()
+    private val returnWave by lazy { ReturnWave(this, clockView) { rectIn(it) } }
     private var pendingRipple = false
     private var rippleFallback: Runnable? = null
     private var lastLaunched: String? = null
@@ -3450,99 +3203,30 @@ class MainActivity : Activity() {
             ?: PointF(resources.displayMetrics.widthPixels / 2f, resources.displayMetrics.heightPixels * 0.93f)
     }
 
-    private val rippleFrom = 0.9f
-
-    private fun placeForRipple(items: List<View>, o: PointF) {
-        items.forEach { v ->
-            v.pivotX = v.width / 2f
-            v.pivotY = v.height / 2f
-            v.scaleX = rippleFrom
-            v.scaleY = rippleFrom
-            v.alpha = 0f
-        }
-        clockView.zoomPx = -1f
-        clockView.zoomPy = -1f
-        clockView.zoom = rippleFrom
-        clockView.digitAlpha = 0f
-    }
-
+    // The wave itself lives in ReturnWave; these hooks decide when it hides, starts and stops.
     private fun prepareRipple() {
         cancelRipple()
         if (!prefs.getBoolean("retAnim", true) || rearrange || setup != null) return
         rippleItems = rippleList()
-        placeForRipple(rippleItems, rippleOrigin())
+        returnWave.prepare(rippleItems)
         pendingRipple = true
         val fb = Runnable { if (pendingRipple) runRipple() }
         rippleFallback = fb
-        window.decorView.postDelayed(fb, 700)
+        window.decorView.postDelayed(fb, 250)
     }
 
-    private fun finishRipple() {
-        rippleItems.forEach {
-            it.alpha = 1f
-            it.scaleX = 1f
-            it.scaleY = 1f
-            it.translationX = 0f
-            it.translationY = 0f
-        }
-        clockView.digitAlpha = 1f
-        clockView.zoom = 1f
-        clockView.zoomPx = -1f
-        clockView.zoomPy = -1f
-    }
-
-    private fun runRipple(fast: Boolean = false) {
+    private fun runRipple(origin: PointF = rippleOrigin()) {
         pendingRipple = false
         rippleFallback?.let { window.decorView.removeCallbacks(it) }
         rippleFallback = null
-        val base = if (fast) 100L else prefs.getInt("retDelay", 10) * 10L
-        val o = rippleOrigin()
-        val maxD = Math.hypot(resources.displayMetrics.widthPixels.toDouble(), resources.displayMetrics.heightPixels.toDouble()).toFloat()
-        val spring = android.view.animation.OvershootInterpolator(1.1f)
-        rippleItems.forEach { v ->
-            val r = rectIn(v)
-            val dist = if (r == null) 0f else Math.hypot((r.centerX() - o.x).toDouble(), (r.centerY() - o.y).toDouble()).toFloat()
-            val delay = base + (dist / maxD * 250f).toLong()
-            val an = ObjectAnimator.ofPropertyValuesHolder(
-                v,
-                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, rippleFrom, 1f),
-                android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, rippleFrom, 1f)
-            )
-            an.startDelay = delay
-            an.duration = 480L
-            an.interpolator = spring
-            val al = ObjectAnimator.ofFloat(v, View.ALPHA, 0f, 1f).apply {
-                startDelay = delay
-                duration = 180L
-            }
-            rippleAnims += an
-            rippleAnims += al
-            an.start()
-            al.start()
-        }
-        val cr = rectIn(clockView)
-        val cdist = if (cr == null) 0f else Math.hypot((cr.centerX() - o.x).toDouble(), (cr.centerY() - o.y).toDouble()).toFloat()
-        val ca = ValueAnimator.ofFloat(0f, 1f).apply {
-            startDelay = base + (cdist / maxD * 250f).toLong()
-            duration = 480
-            interpolator = spring
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                clockView.zoom = rippleFrom + (1f - rippleFrom) * f
-                clockView.digitAlpha = Math.min(1f, f * 3f)
-            }
-        }
-        rippleAnims += ca
-        ca.start()
+        returnWave.run(origin)
     }
 
     private fun cancelRipple() {
         cancelReveal()
         rippleFallback?.let { window.decorView.removeCallbacks(it) }
         rippleFallback = null
-        rippleAnims.forEach { it.cancel() }
-        rippleAnims.clear()
-        finishRipple()
+        returnWave.cancel()
         pendingRipple = false
     }
 
@@ -3552,20 +3236,6 @@ class MainActivity : Activity() {
         if (hasFocus && started) checkUpdate()
     }
 
-    private fun returnAnimWindow() {
-        val col = column()
-        col.addView(label("Fade in when coming back home"))
-        col.addView(chips(listOf("On", "Off"), { if (prefs.getBoolean("retAnim", true)) 0 else 1 }) { prefs.edit().putBoolean("retAnim", it == 0).apply() })
-        col.addView(RulerView(this).apply { title = "Delay"; value = prefs.getInt("retDelay", 20); onChange = { v -> prefs.edit().putInt("retDelay", v).apply() } })
-        col.addView(TextView(this).apply {
-            text = "Delay after the home screen shows, in tens of milliseconds. Raise it if the fade finishes before the app has slid away."
-            textSize = 12f
-            setTextColor(Color.argb(150, 255, 255, 255))
-            setPadding(dp(2), 0, dp(2), dp(6))
-        })
-        showFloat(listOf("Return animation" to col), 330, { fadeViews(homeLayer, strip, out = true) }, { restoreAll() })
-    }
-
     private fun registerLate() {
         registerReceiver(btRx, IntentFilter(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED).apply { addAction(BluetoothAdapter.ACTION_STATE_CHANGED) })
         registerReceiver(battRx, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { showBattery(it) }
@@ -3573,15 +3243,7 @@ class MainActivity : Activity() {
         registerReceiver(pkgRx, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addDataScheme("package") })
         registerReceiver(dndRx, IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED))
         try { getSystemService(CameraManager::class.java)?.registerTorchCallback(torchCb, null) } catch (_: Exception) {}
-        registerReceiver(faceRx, IntentFilter().apply {
-            addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION)
-            addAction(android.location.LocationManager.MODE_CHANGED_ACTION)
-            addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
-        })
         showDnd()
-        showWifi()
-        showSaver()
-        showLoc()
         refreshHeadphones()
         refreshMusic()
     }
@@ -3596,7 +3258,7 @@ class MainActivity : Activity() {
         try { unregisterReceiver(tickRx) } catch (_: Exception) {}
         if (lateRegistered) {
             lateRegistered = false
-            for (r in arrayOf(btRx, battRx, pkgRx, pwrRx, dndRx, faceRx)) {
+            for (r in arrayOf(btRx, battRx, pkgRx, pwrRx, dndRx)) {
                 try { unregisterReceiver(r) } catch (_: Exception) {}
             }
             try { getSystemService(CameraManager::class.java)?.unregisterTorchCallback(torchCb) } catch (_: Exception) {}
