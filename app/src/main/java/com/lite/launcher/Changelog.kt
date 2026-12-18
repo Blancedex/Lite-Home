@@ -3,6 +3,11 @@ package com.lite.launcher
 /** What changed, newest first. Shown in a window the first time you open the app after updating. */
 object Changelog {
     val entries: List<Pair<String, List<String>>> = listOf(
+        "0.33" to listOf(
+            "The app drawer opens smoothly: the list is kept ready instead of being rebuilt every time you touch the A\u2013Z strip.",
+            "Fixed the A\u2013Z strip sometimes not showing, especially after a restart, until you opened and closed the home menu.",
+            "Under the hood: the code is split into smaller files, so future fixes ship faster."
+        ),
         "0.29" to listOf(
             "Update reveal: the screen shakes with a rising tone, then the banner pops in like a ball and pushes everything around it outward, squished and tilted, before it all springs back in a wave. It plays the first time an update is found and when you tap Check for updates.",
             "Return animation is now a wave that spreads out from the app you came from, with no delay. In the menu it is a single on/off switch.",
