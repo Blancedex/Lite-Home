@@ -3,6 +3,9 @@ package com.lite.launcher
 /** What changed, newest first. Shown in a window the first time you open the app after updating. */
 object Changelog {
     val entries: List<Pair<String, List<String>>> = listOf(
+        "0.34" to listOf(
+            "Holding an app in the drawer: the other apps now fade fully out while the held app stays bright and glides up. When you close the menu it glides back down and the others fade in."
+        ),
         "0.33" to listOf(
             "The app drawer opens smoothly: the list is kept ready instead of being rebuilt every time you touch the A\u2013Z strip.",
             "Fixed the A\u2013Z strip sometimes not showing, especially after a restart, until you opened and closed the home menu.",
