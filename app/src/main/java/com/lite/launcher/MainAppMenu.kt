@@ -66,7 +66,7 @@ internal fun MainActivity.appOptions(pkg: String): LinearLayout {
     return col
 }
 
-/** Fades every drawer entry except the held row; the held row stays fully bright. */
+/** Fades every drawer entry except the held row, in step with the row's glide; the held row stays fully bright. */
 internal fun MainActivity.fadeOthers(keep: View, out: Boolean) {
     keep.alpha = 1f
     drawerCol.alpha = 1f
@@ -76,8 +76,8 @@ internal fun MainActivity.fadeOthers(keep: View, out: Boolean) {
         v.animate().cancel()
         v.animate()
             .alpha(if (out) 0f else 1f)
-            .setStartDelay(if (out) 0L else 140L)
-            .setDuration(if (out) 180L else 220L)
+            .setStartDelay(0L)
+            .setDuration(if (out) 300L else 260L)
             .start()
     }
 }
