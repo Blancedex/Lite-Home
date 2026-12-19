@@ -66,6 +66,22 @@ internal fun MainActivity.appOptions(pkg: String): LinearLayout {
     return col
 }
 
+/** Fades every drawer entry except the held row; the held row stays fully bright. */
+internal fun MainActivity.fadeOthers(keep: View, out: Boolean) {
+    keep.alpha = 1f
+    drawerCol.alpha = 1f
+    for (i in 0 until drawerCol.childCount) {
+        val v = drawerCol.getChildAt(i)
+        if (v === keep) continue
+        v.animate().cancel()
+        v.animate()
+            .alpha(if (out) 0f else 1f)
+            .setStartDelay(if (out) 0L else 140L)
+            .setDuration(if (out) 180L else 220L)
+            .start()
+    }
+}
+
 internal fun MainActivity.appMenu(a: AppEntry, row: View) {
     val pkg = a.pkg
     val col = appOptions(pkg)
@@ -77,13 +93,13 @@ internal fun MainActivity.appMenu(a: AppEntry, row: View) {
     showFloat(listOf(a.label to col), 400, {
         hideFab()
         fadeViews(strip, out = true)
-        drawerCol.animate().alpha(0.15f).setDuration(180).withLayer().start()
+        fadeOthers(row, out = true)
         row.animate().translationY(dy).setDuration(300).setInterpolator(DecelerateInterpolator(1.6f)).start()
     }, {
         heldRow = null
         row.animate().translationY(0f).setDuration(260).setInterpolator(DecelerateInterpolator(1.4f)).start()
         fadeViews(strip, out = false)
-        drawerCol.animate().alpha(1f).setDuration(180).withLayer().start()
+        fadeOthers(row, out = false)
         if (drawerOpen) showFab()
     })
 }
