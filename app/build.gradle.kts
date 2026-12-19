@@ -11,8 +11,8 @@ android {
         applicationId = "com.lite.launcher"
         minSdk = 29
         targetSdk = 32
-        versionCode = 36
-        versionName = "0.34"
+        versionCode = 37
+        versionName = "0.35"
     }
 
     // Read signing credentials from environment variables or local.properties so builds stay
