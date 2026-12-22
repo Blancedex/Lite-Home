@@ -2,6 +2,9 @@
 
 Newest first.
 
+## v0.36
+- Fixed Icon mode chips (Auto, Layer, Grayscale, Stock glyph) in the app drawer hold menu so tapping them updates the selection highlight immediately.
+
 ## v0.29
 - Update reveal: the screen shakes with a rising tone, then the banner pops in like a ball and pushes everything around it outward, squished and tilted, before it all springs back in a wave. It plays the first time an update is found and when you tap Check for updates.
 - Return animation is now a wave that spreads out from the app you came from, with no delay. In the menu it is a single on/off switch.
