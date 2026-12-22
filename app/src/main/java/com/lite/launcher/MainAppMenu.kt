@@ -47,8 +47,10 @@ internal fun MainActivity.appOptions(pkg: String): LinearLayout {
     col.addView(label("Icon"))
     if (IconFactory.needsReview(this, pkg)) col.addView(label("Auto couldn't make a clean logo for this app."))
     val modes = IconRenderMode.entries
-    val currentMode = IconRenderMode.fromId(prefs.getInt("im_$pkg", IconRenderMode.AUTO.id))
-    col.addView(chips(modes.map { it.label }, { modes.indexOf(currentMode).coerceAtLeast(0) }) { i ->
+    col.addView(chips(modes.map { it.label }, {
+        val currentMode = IconRenderMode.fromId(prefs.getInt("im_$pkg", IconRenderMode.AUTO.id))
+        modes.indexOf(currentMode).coerceAtLeast(0)
+    }) { i ->
         val mode = modes[i]
         if (mode == IconRenderMode.OWN_IMAGE && !File(filesDir, "icon_$pkg.png").exists()) {
             closeFloat()
