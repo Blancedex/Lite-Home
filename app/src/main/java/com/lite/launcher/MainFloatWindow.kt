@@ -24,7 +24,15 @@ import java.util.Locale
 // The floating glass window and the clock settings window.
 // Extension functions on MainActivity; state lives in MainActivity.kt.
 
+// Set while a new floating window says what it hides.
+private var floatCollect: MutableSet<View>? = null
+
 internal fun MainActivity.fadeViews(vararg vs: View, out: Boolean) {
+    val collect = floatCollect
+    if (collect != null && out) {
+        collect.addAll(vs)
+        return
+    }
     for (v in vs) {
         v.animate().cancel()
         if (!out) v.visibility = View.VISIBLE
@@ -66,7 +74,34 @@ internal fun MainActivity.tick() {
 }
 
 internal fun MainActivity.restoreAll() {
-    fadeViews(homeLayer, bottomStack, panel, searchBar, strip, clockView, out = false)
+    // Wait one turn: if another window opens right away, it decides what shows.
+    rootFl.post {
+        if (!floatOpen && !rearrange) fadeViews(homeLayer, bottomStack, panel, searchBar, strip, clockView, out = false)
+    }
+}
+
+// Moves from whatever the last window hid to what this one hides, without flashing.
+private fun MainActivity.hideForFloat(hide: Set<View>) {
+    val home = listOf(homeLayer, bottomStack, panel, searchBar, clockView)
+    if (home.none { it in hide }) {
+        fadeViews(*hide.toTypedArray(), out = true)
+        return
+    }
+    val homeGone = homeLayer.alpha < 0.05f
+    for (v in home + strip) {
+        val inHome = v !== homeLayer && v !== strip
+        if (v in hide) {
+            if (inHome && homeGone) {
+                v.animate().cancel()
+                v.alpha = 0f
+                v.visibility = View.INVISIBLE
+            } else {
+                fadeViews(v, out = true)
+            }
+        } else if (!(inHome && homeLayer in hide) && v.visibility != View.GONE) {
+            fadeViews(v, out = false)
+        }
+    }
 }
 
 internal fun MainActivity.healStripSoon() {
@@ -174,7 +209,11 @@ internal fun MainActivity.showFloat(
     floatWin = card
     card.alpha = 0f
     card.animate().alpha(1f).setDuration(240).start()
+    val hide = mutableSetOf<View>()
+    floatCollect = hide
     fadeOut()
+    floatCollect = null
+    if (hide.isNotEmpty()) hideForFloat(hide)
 }
 
 internal fun MainActivity.closeFloat() {

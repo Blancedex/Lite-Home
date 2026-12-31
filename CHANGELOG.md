@@ -2,6 +2,9 @@
 
 Newest first.
 
+## v0.37
+- Fixed the clock and home screen flashing when one menu opens another.
+
 ## v0.36
 - Fixed Icon mode chips (Auto, Layer, Grayscale, Stock glyph) in the app drawer hold menu so tapping them updates the selection highlight immediately.
 
